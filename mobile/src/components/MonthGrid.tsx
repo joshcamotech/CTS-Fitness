@@ -56,6 +56,7 @@ export function MonthGrid({ year, month, counts, size, onDayPress }: Props) {
               <View key={ci} style={styles.cellWrap}>
                 {onDayPress ? (
                   <PressableScale
+                    style={styles.pressFill}
                     onPress={() => onDayPress(ds, day)}
                     pressScale={0.92}
                     accessibilityRole="button"
@@ -79,6 +80,7 @@ const createStyles = (colors: ColorTokens, size: 'compact' | 'full') => {
     row:      { flexDirection: 'row' },
     cellWrap: { flex: 1, aspectRatio: 1, padding: full ? 3 : 1 },
     weekdayWrap: { flex: 1 },
+    pressFill:   { flex: 1 },
     weekday: {
       textAlign:  'center',
       fontFamily: FONT.semibold,
