@@ -118,6 +118,31 @@ export const workoutApi = {
     return (data as unknown as ExerciseRow[]).map(mapRow);
   },
 
+  /**
+   * Exercise count per logged day in [startDate, endDate] ('YYYY-MM-DD' → n).
+   * Selects only the date column, paged because the API caps a response
+   * (~1000 rows) and a busy year can exceed that.
+   */
+  getActiveDates: async (startDate: string, endDate: string): Promise<Record<string, number>> => {
+    const PAGE = 1000;
+    const counts: Record<string, number> = {};
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabase
+        .from('exercises')
+        .select('date')
+        .gte('date', startDate)
+        .lte('date', endDate)
+        .order('date', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, from + PAGE - 1);
+      checkError(error);
+      const rows = (data ?? []) as { date: string }[];
+      for (const r of rows) counts[r.date] = (counts[r.date] ?? 0) + 1;
+      if (rows.length < PAGE) break;
+    }
+    return counts;
+  },
+
   /** All exercises on a single day */
   getByDate: async (date: string): Promise<Exercise[]> => {
     const { data, error } = await supabase
