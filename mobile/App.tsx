@@ -24,6 +24,8 @@ import { SettingsScreen }        from './src/screens/SettingsScreen';
 import { AppearanceScreen }      from './src/screens/AppearanceScreen';
 import { ChangePasswordScreen }  from './src/screens/ChangePasswordScreen';
 import { DayDetailScreen }       from './src/screens/DayDetailScreen';
+import { YearScreen }            from './src/screens/YearScreen';
+import { MonthScreen }           from './src/screens/MonthScreen';
 import { AddExerciseScreen }     from './src/screens/AddExerciseScreen';
 import { AiWorkoutScreen }       from './src/screens/AiWorkoutScreen';
 import { PresetsScreen }         from './src/screens/PresetsScreen';
@@ -157,6 +159,16 @@ function AppContent() {
                 name="ChangeUsername"
                 component={ChangeUsernameScreen}
                 options={{ title: 'Change Username' }}
+              />
+              <Stack.Screen
+                name="Year"
+                component={YearScreen}
+                options={{ title: 'Calendar' }}
+              />
+              <Stack.Screen
+                name="Month"
+                component={MonthScreen}
+                options={{ title: 'Month' }}
               />
               <Stack.Screen
                 name="DayDetail"

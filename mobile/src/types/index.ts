@@ -220,6 +220,8 @@ export type RootStackParamList = {
   Appearance:     undefined;
   ChangePassword: undefined;
   ChangeUsername: undefined;
+  Year:           undefined;
+  Month:          { year: number; month: number };
   DayDetail:      { date: string; dayFull: string };
   AddExercise:    { date: string; dayFull: string; editExercise?: Exercise; initialMuscleGroup?: MuscleGroup };
   AiWorkout:      { date: string; dayFull: string; initialPrompt?: string };
