@@ -113,3 +113,33 @@ export function isPastDay(date: Date): boolean {
   d.setHours(0, 0, 0, 0);
   return d < today;
 }
+
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+] as const;
+
+/** Full month name for a 0-based month index. */
+export function getMonthName(month: number): string { return MONTH_NAMES[month]; }
+
+/** 'YYYY-MM-DD' for a 1-based day in a 0-based month, built without Date to avoid timezone drift. */
+export function ymdStr(year: number, month: number, day: number): string {
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/**
+ * Calendar grid for a month: rows of 7 cells, Monday first (matching the
+ * Workout week view). Cells are the day of month, or null for padding.
+ */
+export function getMonthMatrix(year: number, month: number): (number | null)[][] {
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const lead = (new Date(year, month, 1).getDay() + 6) % 7; // Mon=0 … Sun=6
+  const cells: (number | null)[] = [
+    ...Array<null>(lead).fill(null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+  ];
+  while (cells.length % 7 !== 0) cells.push(null);
+  const rows: (number | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
+  return rows;
+}

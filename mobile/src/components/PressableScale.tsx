@@ -16,6 +16,8 @@ interface Props {
   hitSlop?:   Insets;
   /** How far the press sinks the element (default 0.97) */
   pressScale?: number;
+  accessibilityRole?:  'button' | 'link';
+  accessibilityLabel?: string;
 }
 
 /**
@@ -24,6 +26,7 @@ interface Props {
  */
 export function PressableScale({
   onPress, disabled, style, children, hitSlop, pressScale = 0.97,
+  accessibilityRole, accessibilityLabel,
 }: Props) {
   const scale = useRef(new Animated.Value(1)).current;
 
@@ -40,6 +43,8 @@ export function PressableScale({
       onPress={onPress}
       disabled={disabled}
       hitSlop={hitSlop}
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel}
       onPressIn={()  => animateTo(pressScale)}
       onPressOut={() => animateTo(1)}
       style={[style, { transform: [{ scale }] }]}

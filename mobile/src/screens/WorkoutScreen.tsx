@@ -1,8 +1,9 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useLayoutEffect } from 'react';
 import {
   View, ScrollView, StyleSheet,
-  ActivityIndicator, RefreshControl,
+  ActivityIndicator, RefreshControl, Pressable,
 } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -37,6 +38,23 @@ export function WorkoutScreen({ navigation }: Props) {
   const [loading,    setLoading]    = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error,      setError]      = useState<string | null>(null);
+
+  // Calendar (year → month → day) entry point in the tab header
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <Pressable
+          onPress={() => navigation.navigate('Year')}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          style={{ marginRight: 16 }}
+          accessibilityRole="button"
+          accessibilityLabel="Open calendar"
+        >
+          <Feather name="calendar" size={22} color={colors.primary} />
+        </Pressable>
+      ),
+    });
+  }, [navigation, colors.primary]);
 
   // ── Derived week info ────────────────────────────────────────
   const weekStart  = getWeekStart(weekOffset);
