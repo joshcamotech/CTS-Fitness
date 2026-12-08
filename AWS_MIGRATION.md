@@ -13,6 +13,19 @@ to this file.
 - 12 users today; the design must scale without a rewrite.
 - The app is live on the App Store (1.2.0), so every phase needs a rollback.
 
+## Impact on users
+
+The app should stay usable through phases 0–3. Phase 4 is the only planned
+disruption.
+
+| Phase | What users notice | Main risk |
+|---|---|---|
+| 0 | Nothing | None to the app |
+| 1 | Nothing | Legal and support pages go offline if the DNS switch is wrong |
+| 2 | New AI disclosure wording; suggestions may differ | A bad OTA update reaches everyone |
+| 3 | Nothing | Very low |
+| 4 | Signed out; one password reset | Some users cannot sign in or see an empty history |
+
 ## Target architecture
 
 | Concern | Today | Target |
@@ -105,9 +118,15 @@ restore a deleted account's data from a backup.
 4. Call Bedrock. Compare Nova Lite and Claude Haiku on 20 real prompts. Check
    where each model's inference runs from Sydney, because a cross-region
    profile may process data outside Australia.
-5. Add `EXPO_PUBLIC_AWS_API_URL` to the GitHub variables **and** the EAS
-   `production` environment, then switch the call in `services/api.ts`.
-6. Update the disclosure in `AiWorkoutScreen.tsx`, the privacy policy, the
+5. Add `EXPO_PUBLIC_AWS_API_URL` in all of these **before** any app code uses
+   it: the GitHub variables, the EAS `production` environment, and the `env`
+   block of both `eas-update.yml` and `ios-release.yml`. The workflows pass
+   each variable explicitly, so setting it in GitHub alone does nothing.
+6. Switch the call in `services/api.ts`. If the variable is missing, disable
+   the AI generator with a message. Do **not** add it to the startup check in
+   `config/index.ts`, which throws and would crash the whole app.
+7. Before merging, run the branch on a real phone and generate a workout.
+8. Update the disclosure in `AiWorkoutScreen.tsx`, the privacy policy, the
    terms and the App Store privacy answers. All of them name Google today.
 
 **Rollback:** republish the previous OTA update. Keep the Edge Function
@@ -195,6 +214,17 @@ against `dev`.
 ### 4e. Cutover
 
 Rehearse the whole sequence on `dev` first.
+
+Before the window:
+
+- Confirm every user is on the App Store build. Anyone still on Expo Go does
+  not receive updates automatically and would be locked out.
+- Tell users what will happen: they will be signed out, must use "Forgot
+  password" once, and may need to close and reopen the app twice to get the
+  update. Their history is kept.
+- Pick a time when nobody is likely to be training.
+
+Then:
 
 1. Announce a short window. Take a backup and verify it.
 2. Disable sign-ups in Supabase Auth.
