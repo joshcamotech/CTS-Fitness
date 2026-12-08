@@ -48,8 +48,10 @@ DNS.
 
 ## Ground rules for every phase
 
-- One CDK app in `infra/`, with separate `dev` and `prod` stacks. `dev` uses a
-  second Supabase project, never production data.
+- One CDK app in `infra/`. `dev` and `prod` are **separate AWS accounts** in an
+  AWS Organization, so the dev deploy role cannot touch prod. A management
+  account holds billing and sign-in only. `dev` uses a second Supabase project,
+  never production data.
 - GitHub Actions authenticates with OIDC. No long-lived AWS keys anywhere. The
   trust policy is limited to this repository and a named GitHub environment.
 - Because the repository is public, pull requests from forks get no AWS role.
@@ -60,12 +62,14 @@ DNS.
 
 ## Phase 0: Foundations
 
-1. Create the AWS account under CamoTech, on the **Paid plan**. Turn on root
-   MFA and use IAM Identity Center for day-to-day access.
-2. Budget alerts at US$5 and US$20, and Cost Anomaly Detection.
-3. CloudTrail trail to a locked-down bucket.
-4. Run `cdk bootstrap` and create the GitHub OIDC provider and deploy role.
-   This is the one manual step; everything after it goes through the pipeline.
+1. Create the management account under CamoTech, turn on root MFA, create the
+   Organization and use IAM Identity Center for day-to-day access. Add the
+   `dev` and `prod` accounts. Creating an Organization ends Free Tier credits.
+2. Budget alerts at US$5 and US$20 in each account, and Cost Anomaly Detection.
+3. CloudTrail trail to a locked-down bucket in each account.
+4. In each of `dev` and `prod`, run `cdk bootstrap` and create the GitHub OIDC
+   provider and deploy role. This is manual; everything after it goes through
+   the pipeline. Steps are in `infra/README.md`.
 5. Add `infra/` lint, typecheck, tests and `cdk synth` to `checks.yml`.
 
 **Done when:** a merge deploys an empty `dev` stack with no stored credentials.
