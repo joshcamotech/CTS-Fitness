@@ -7,7 +7,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
     "test": "tsc && node --test \"dist/test/*.test.js\"",
-    "synth": "cdk synth --quiet"
+    "synth": "cdk synth --quiet -c stage=dev && cdk synth --quiet -c stage=prod"
   },
   "dependencies": {
     "aws-cdk-lib": "^2.278.0",

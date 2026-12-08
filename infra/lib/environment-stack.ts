@@ -1,9 +1,10 @@
 import { Stack, StackProps, Tags } from 'aws-cdk-lib';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import { Construct } from 'constructs';
+import { Stage } from './stage';
 
 export interface EnvironmentStackProps extends StackProps {
-  stage: 'dev' | 'prod';
+  stage: Stage;
 }
 
 /** Per-environment resources. Later phases add to this. */
