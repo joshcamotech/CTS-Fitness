@@ -47,3 +47,31 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
         working-directory: mobile
+
+  infra:
+    name: Infrastructure lint, test, synth
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+
+      - run: npm ci
+        working-directory: infra
+
+      - run: npm run lint
+        working-directory: infra
+
+      - run: npm run typecheck
+        working-directory: infra
+
+      - run: npm test
+        working-directory: infra
+
+      # Needs no AWS credentials, so it is safe on pull requests from forks.
+      - run: npm run synth
+        working-directory: infra
