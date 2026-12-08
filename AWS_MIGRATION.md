@@ -123,6 +123,23 @@ closes.
 3. CloudWatch dashboard and alarms: Lambda errors, API 5xx, Bedrock spend.
 4. Scheduled health check against the Supabase API.
 
+## Review checkpoint: Cognito (after phase 3)
+
+**Stop here. Do not start any phase 4 work until Josh has weighed the pros and
+cons and decided to go ahead.** Cognito stays in the plan until then.
+
+| For | Against |
+|---|---|
+| Strongest resume item: identity design and a live user migration | Highest risk: a mistake can lock users out or expose data |
+| Sign-in managed as code alongside the other AWS pieces | Users get nothing new, and each must reset their password |
+| | Rewrites every auth screen and several database references |
+| | Adds a second system to the login path |
+
+Bring to the review: actual AWS bills from phases 0–3, the current user count
+(migration gets harder as it grows), and any Cognito or Supabase changes since
+this was drafted. If the answer is no, SES can still replace Resend as
+Supabase's mail server.
+
 ## Phase 4: SES and Cognito
 
 The risky phase. Each step ships and is verified on its own.
@@ -217,8 +234,8 @@ after a week of inactivity.
 
 ## Decisions needed
 
-1. **Do phase 4 at all?** It has the most resume value and the most risk, and
-   users get nothing new. Phases 0–3 stand on their own.
+1. **Cognito (phase 4):** decide at the review checkpoint after phase 3.
+   Phases 0–3 stand on their own.
 2. **Token storage.** Sessions sit in unencrypted AsyncStorage today.
    `expo-secure-store` is safer but needs a new App Store build. Recommended
    alongside phase 4.
