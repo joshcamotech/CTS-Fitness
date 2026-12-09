@@ -40,47 +40,71 @@ npm run synth
 
 ## One-off setup
 
-Do these in order. Type passwords, card details and codes only into AWS and
-GitHub, never into a chat or a file.
+**Done for this project on 2026-12-09.** Kept for rebuilding, or for adding an
+account. Type passwords, card details and codes only into AWS and GitHub, never
+into a chat or a file.
 
-**Free credits:** creating an Organization moves a Free plan account to the
-Paid plan and ends its Free Tier credits. That is accepted here: at the
-expected spend the credits are worth little next to real isolation.
+### 1. Management account and organization
 
-### 1. Management account
+Skip this if the organization already exists, as it did here.
 
-1. Create the AWS account for CamoTech.
-2. Turn on MFA for the root user. Do not create root access keys.
-3. As root, enable **IAM access to billing information** (Account settings).
-4. Create an **AWS Organization**.
-5. In `ap-southeast-2`, enable **IAM Identity Center** for the organization.
-   Create a user for yourself with MFA.
+1. Create the AWS account, turn on MFA for the root user and create no root
+   access keys.
+2. Create an **AWS Organization**. This moves a Free plan account to the Paid
+   plan and ends its Free Tier credits.
+3. Set up a sign-in for yourself with MFA, and stop using root.
 
 ### 2. Dev and prod accounts
 
-1. **Organizations → Add an AWS account**: create `cts-dev` and `cts-prod`.
-   Each needs its own email address.
-2. In Identity Center, give your user the `AdministratorAccess` permission set
-   on all three accounts.
-3. Do not set root passwords on the two new accounts.
-4. Sign out of root and use the Identity Center user from now on.
+1. In **AWS Organizations**, create an organizational unit for this app.
+2. **Add an AWS account** twice, for dev and prod, and move both into the unit.
+3. Give your sign-in administrator access to both. Do not set root passwords on
+   them.
 
-### 3. Connect this machine
+### 3. Check the organization's policies
 
-Creates temporary credentials; no access keys are stored. Name the profiles
-`cts-dev` and `cts-prod`, choosing the matching account each time.
+Organization policies override anything these stacks ask for. Before
+bootstrapping, read the service and resource control policies the new accounts
+inherit. In this organization:
+
+- `ap-southeast-2` is the only region open for general use.
+- `us-east-1` allows some global services, including ACM and IAM, but **not
+  CloudFormation or S3 bucket creation**. CDK cannot bootstrap or deploy there.
+- A resource policy denies several services to AWS identities from outside the
+  organization. GitHub's OIDC sign-in is not affected.
+
+### 4. Connect this machine
+
+Open a console session for the account, then run `aws login` and pick that
+session. It stores temporary credentials, not access keys. Enter
+`ap-southeast-2` if asked for a region.
 
 ```powershell
-aws configure sso --profile cts-dev
+aws login --profile cts-dev
 ```
 
 ```powershell
-aws configure sso --profile cts-prod
+aws login --profile cts-prod
 ```
 
-### 4. Bootstrap, then create the pipeline roles
+If it offers to configure AWS skills or the AWS MCP Server for coding agents,
+answer `n`. This setup needs neither, and it would give agents on this machine
+a route to your AWS sign-ins.
 
-Run from `infra/`, after merging, on an up-to-date `main`. Check that the stage
+Confirm each profile points at the account you expect:
+
+```powershell
+aws sts get-caller-identity --profile cts-dev
+```
+
+```powershell
+aws sts get-caller-identity --profile cts-prod
+```
+
+### 5. Bootstrap, then create the pipeline roles
+
+Run from `infra/`, on an up-to-date `main`, after `npm ci`. Running from
+anywhere else fails with "Specify an environment name". Check that the stage
 and profile match on every line.
 
 ```powershell
@@ -101,7 +125,7 @@ npx cdk deploy CtsGithubOidc -c stage=prod --profile cts-prod
 
 Each deploy prints that account's role ARN.
 
-### 5. GitHub settings
+### 6. GitHub settings
 
 Under **Settings → Environments**, create `dev` and `prod`. For **both**, set
 *Deployment branches* to `main` only. This matters: without it, a workflow on
@@ -116,11 +140,11 @@ any branch could take the AWS role. For `prod`, also add yourself as a
 | `prod` secret | `ALERT_EMAIL` | where budget alerts go |
 | Repository variable | `AWS_DEPLOY_ENABLED` | `true` (set this last) |
 
-### 6. First deploy
+### 7. First deploy
 
 **Actions → Infrastructure deploy → Run workflow**, then approve `prod`.
 
-### 7. Verify
+### 8. Verify
 
 - In `cts-dev` and `cts-prod`: Budgets shows both budgets, and CloudTrail shows
   the trail as logging.

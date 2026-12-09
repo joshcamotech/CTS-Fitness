@@ -1,6 +1,7 @@
 # AWS migration plan (hybrid: AWS + Supabase database)
 
-**Status: draft for review. Nothing here has been built.** Drafted 2026-12-09.
+**Status: phase 0 deployed to dev and prod on 2026-12-09. Phases 1–4 are not
+built.**
 
 This repository is public. Never add account IDs, ARNs, secrets or user details
 to this file.
@@ -43,8 +44,9 @@ disruption.
 Stays where it is: EAS Build and Update, App Store Connect, GitHub, Cloudflare
 DNS.
 
-**Region:** `ap-southeast-2` (Sydney). The CloudFront certificate must be in
-`us-east-1`.
+**Region:** `ap-southeast-2` (Sydney). Organization policy limits other
+regions. The CloudFront certificate must be in `us-east-1`, where ACM is
+allowed but CloudFormation is not, so it is created by hand.
 
 ## Ground rules for every phase
 
@@ -60,11 +62,10 @@ DNS.
 - Log retention 30 days. Never log tokens, emails or prompt text.
 - No service-role key in AWS unless a phase says so. None currently does.
 
-## Phase 0: Foundations
+## Phase 0: Foundations (deployed 2026-12-09)
 
-1. Create the management account under CamoTech, turn on root MFA, create the
-   Organization and use IAM Identity Center for day-to-day access. Add the
-   `dev` and `prod` accounts. Creating an Organization ends Free Tier credits.
+1. Add the `dev` and `prod` accounts to the existing CamoTech Organization, in
+   their own organizational unit. Sign in to the CLI with `aws login`.
 2. Budget alerts at US$5 and US$20 in each account, and Cost Anomaly Detection.
 3. CloudTrail trail to a locked-down bucket in each account.
 4. In each of `dev` and `prod`, run `cdk bootstrap` and create the GitHub OIDC
@@ -78,7 +79,10 @@ DNS.
 
 ### Website
 
-1. Request the certificate and add its validation record in Cloudflare.
+1. In each account's ACM console, switch to `us-east-1`, request the
+   certificate and add its validation record in Cloudflare. CDK cannot deploy
+   there. Pass the certificate ARN to the stack from a GitHub environment
+   secret; it contains the account ID, so never commit it.
 2. Create a private bucket and a CloudFront distribution with origin access
    control, HTTPS only, security headers, and `index.html` as the root object.
 3. A pipeline step publishes `docs/` and invalidates the cache.
@@ -121,7 +125,8 @@ restore a deleted account's data from a backup.
    phase 4.
 4. Call Bedrock. Compare Nova Lite and Claude Haiku on 20 real prompts. Check
    where each model's inference runs from Sydney, because a cross-region
-   profile may process data outside Australia.
+   profile may process data outside Australia. Organization policy does not
+   stop this: it allows Bedrock model calls in any region.
 5. Add `EXPO_PUBLIC_AWS_API_URL` in all of these **before** any app code uses
    it: the GitHub variables, the EAS `production` environment, and the `env`
    block of both `eas-update.yml` and `ios-release.yml`. The workflows pass
@@ -205,6 +210,9 @@ against `dev`.
 - Pre token generation Lambda (V2) adds `role: authenticated`. Without it,
   Supabase treats users as anonymous.
 - Register the pool in Supabase as a third-party auth provider.
+- Early on, prove sign-up and sign-in work from outside AWS. An organization
+  resource policy denies Cognito to AWS identities from other organizations;
+  unsigned app requests should not be affected, but this is untested.
 - In the app, call the Cognito API with pure JavaScript, so it can ship over
   OTA. Amplify's React Native packages need native code and a new build.
 - Screens affected: sign-up (gains a code entry step), sign-in, forgot
