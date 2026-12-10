@@ -157,23 +157,31 @@ any branch could take the AWS role. For `prod`, also add yourself as a
 
 The pages in `docs/` are served from a private S3 bucket through CloudFront.
 Merging a change to `docs/` deploys it to dev, then to prod after approval.
-GitHub Pages keeps serving the real domain until the DNS record is moved.
+The real domain moved from GitHub Pages to AWS on 2026-12-10.
 
 ### Moving the domain to AWS
 
-Do these in order. Nothing visible changes until step 5.
+Done for this project. The steps are kept for rebuilding it. Do them in order;
+nothing visible changes until step 6.
 
 1. **Check dev.** The deploy log prints a `CloudFrontDomain` ending in
    `cloudfront.net`. Open `/`, `/privacy.html`, `/terms.html` and
    `/confirmed.html` there.
-2. **Certificate.** In the prod account's console, switch the region to
+2. **Let Amazon issue certificates for the domain.** While `ctsfitness` is a
+   CNAME to GitHub Pages, it inherits GitHub's CAA records, which do not list
+   Amazon, and the certificate fails with a CAA error. In Cloudflare, edit that
+   record into an **A** record and add three more, all **DNS only**:
+   `185.199.108.153`, `185.199.109.153`, `185.199.110.153`,
+   `185.199.111.153`. The site stays on GitHub Pages. Wait five minutes.
+3. **Certificate.** In the prod account's console, switch the region to
    **US East (N. Virginia)**. In Certificate Manager, request a public
    certificate for `ctsfitness.camotechsolutions.com.au` with DNS validation.
    Add the CNAME record it shows to Cloudflare as **DNS only**. Wait for
-   *Issued*, and leave that record in place so renewal keeps working.
-3. **Secret.** Add the certificate ARN as `WEBSITE_CERT_ARN` in the GitHub
+   *Issued*, and leave that record in place so renewal keeps working. A failed
+   certificate cannot be retried: delete it and request another.
+4. **Secret.** Add the certificate ARN as `WEBSITE_CERT_ARN` in the GitHub
    `prod` environment.
-4. **Deploy prod** (Actions → Infrastructure deploy), then test the domain
+5. **Deploy prod** (Actions → Infrastructure deploy), then test the domain
    against CloudFront before touching DNS, using the prod `CloudFrontDomain`:
 
    ```powershell
@@ -181,12 +189,14 @@ Do these in order. Nothing visible changes until step 5.
    ```
 
    Expect `200` and a `strict-transport-security` header.
-5. **Switch DNS.** In Cloudflare, change the `ctsfitness` CNAME target to the
-   prod `cloudfront.net` name. Keep it **DNS only**.
-6. **Verify** all four pages on the real domain.
+6. **Switch DNS.** In Cloudflare, delete three of the `ctsfitness` A records,
+   then edit the last one into a **CNAME** to the prod `cloudfront.net` name.
+   Keep it **DNS only**.
+7. **Verify** all four pages on the real domain. Your computer may use the old
+   address for a few minutes.
 
-**Rollback:** point the CNAME back to `joshcamotech.github.io`, DNS only. Leave
-GitHub Pages enabled for two weeks.
+**Rollback:** edit the CNAME back into an A record for `185.199.108.153`, DNS
+only. Leave GitHub Pages enabled until 2026-12-24.
 
 ## Known limits
 

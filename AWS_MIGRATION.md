@@ -1,7 +1,7 @@
 # AWS migration plan (hybrid: AWS + Supabase database)
 
-**Status: phase 0 deployed to dev and prod on 2026-12-09. Phases 1–4 are not
-built.**
+**Status: phase 0 deployed on 2026-12-09. The phase 1 website went live on AWS
+on 2026-12-10. Phase 1 backups and phases 2–4 are not built.**
 
 This repository is public. Never add account IDs, ARNs, secrets or user details
 to this file.
@@ -77,7 +77,7 @@ allowed but CloudFormation is not, so it is created by hand.
 
 ## Phase 1: Website and backups
 
-### Website
+### Website (live 2026-12-10)
 
 1. Create a private bucket and a CloudFront distribution with origin access
    control, HTTPS only, security headers, and `index.html` as the root object.
@@ -96,9 +96,9 @@ All four URLs must keep their paths, because the installed app and the App
 Store listing use them: `/`, `/privacy.html`, `/terms.html`,
 `/confirmed.html`.
 
-**Rollback:** point the CNAME back to GitHub Pages. Leave Pages enabled for two
-weeks. Keep the repository public: the `prod` approval gate needs it on
-GitHub's free plan.
+**Rollback:** point DNS back to GitHub Pages with an A record; steps are in
+`infra/README.md`. Leave Pages enabled until 2026-12-24. Keep the repository
+public: the `prod` approval gate needs it on GitHub's free plan.
 
 ### Backups
 
