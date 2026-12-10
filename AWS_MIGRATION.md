@@ -79,41 +79,56 @@ allowed but CloudFormation is not, so it is created by hand.
 
 ### Website
 
-1. In each account's ACM console, switch to `us-east-1`, request the
-   certificate and add its validation record in Cloudflare. CDK cannot deploy
-   there. Pass the certificate ARN to the stack from a GitHub environment
-   secret; it contains the account ID, so never commit it.
-2. Create a private bucket and a CloudFront distribution with origin access
+1. Create a private bucket and a CloudFront distribution with origin access
    control, HTTPS only, security headers, and `index.html` as the root object.
-3. A pipeline step publishes `docs/` and invalidates the cache.
-4. Add the custom domain to the distribution, verify on the CloudFront domain,
-   then repoint the Cloudflare CNAME (**DNS only**, not proxied).
+2. Publish `docs/` from the stack (without `CNAME` and `.nojekyll`) and
+   invalidate the cache. Add `docs/**` to the paths that trigger
+   `infra-deploy.yml`.
+3. `dev` uses the CloudFront domain only. For `prod`, switch the ACM console to
+   `us-east-1`, request the certificate and add its validation record in
+   Cloudflare. CDK cannot deploy there. Pass the certificate ARN to the stack
+   from a GitHub environment secret; it contains the account ID, so never
+   commit it.
+4. Add the custom domain to the `prod` distribution, verify on the CloudFront
+   domain, then repoint the Cloudflare CNAME (**DNS only**, not proxied).
 
 All four URLs must keep their paths, because the installed app and the App
 Store listing use them: `/`, `/privacy.html`, `/terms.html`,
 `/confirmed.html`.
 
 **Rollback:** point the CNAME back to GitHub Pages. Leave Pages enabled for two
-weeks. After that the repository no longer has to be public.
+weeks. Keep the repository public: the `prod` approval gate needs it on
+GitHub's free plan.
 
 ### Backups
 
-1. Nightly EventBridge schedule runs a container Lambda that runs `pg_dump`.
+Build and test in `dev` against the second Supabase project first.
+
+1. Nightly EventBridge schedule runs a container Lambda that runs `pg_dump`,
+   covering the app's data and the Supabase Auth users.
 2. Connect through Supabase's **session pooler** (the direct host is IPv6
    only on the Free plan), with TLS verification on.
 3. Prefer a dedicated backup role. `pg_dump` needs to bypass row-level
    security, so confirm Supabase allows that for a custom role; if not, store
-   the `postgres` password as a SecureString and record that tradeoff.
-4. Bucket: versioned, encrypted, public access blocked, **30-day expiry**.
-5. Alarm if no new backup appears within 26 hours.
+   the `postgres` password and record that tradeoff. Either way it is a
+   SecureString typed into Parameter Store by hand.
+4. Bucket: versioned, public access blocked, encrypted with a **customer
+   managed KMS key** (about US$1 a month), because dumps hold emails and
+   password hashes.
+5. Expire backups after 30 days and old versions 1 day later, inside the 35
+   days the privacy policy promises.
+6. Alarm by email if no backup succeeds within 26 hours.
 
-**Done when:** a dump has been restored into a scratch database and row counts
-match. An untested backup does not count.
+**Done when:** a `prod` dump has been restored into a temporary Supabase
+project, row counts match, and that project has been deleted. Never restore
+production data into `dev`. An untested backup does not count.
 
-**Privacy:** backups hold data from deleted accounts until they expire. The
-privacy policy currently says deletion is immediate and permanent, so it must
-mention the 30-day backup window **before** backups are switched on. Do not
-restore a deleted account's data from a backup.
+**Privacy:** the policy must disclose AWS and the 35-day window **before**
+backups are switched on.
+
+**Open:** restoring would bring back accounts deleted since the dump, and
+nothing records which those are. Decide how to handle that before relying on a
+restore.
 
 ## Phase 2: AI generator on Bedrock
 
