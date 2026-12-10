@@ -1,10 +1,37 @@
 # AWS migration plan (hybrid: AWS + Supabase database)
 
-**Status: phase 0 deployed on 2026-12-09. The phase 1 website went live on AWS
-on 2026-12-10. Phase 1 backups and phases 2–4 are not built.**
+**Status: phases 0 and 1 are complete (2026-12-10). Phases 2–4 are not
+built.**
 
 This repository is public. Never add account IDs, ARNs, secrets or user details
 to this file.
+
+## Start here (next: phase 2)
+
+**Running on AWS now,** in separate dev and prod accounts, deployed by merging
+to `main`:
+
+- The website, on S3 and CloudFront, at the real domain.
+- Nightly database backups, with an email alarm. Restore is untested.
+
+Setup, operation and restore steps are in `infra/README.md`.
+
+**Before building phase 2:**
+
+1. The dev Supabase project has no app tables; it was created to test backups.
+   Run `supabase/schema.sql`, then `supabase/migrations/` in order, in its SQL
+   editor. This has not been tried on this project.
+2. In each AWS account, check which Bedrock models can be invoked from Sydney.
+3. Read the phase 2 section below, and agree a plan before writing code.
+
+Remember that any merge touching `mobile/` publishes an OTA update to users.
+
+**Loose ends from phase 1:**
+
+- After 2026-12-24, GitHub Pages can be turned off. Keep the repository public.
+- Not confirmed: that budgets and CloudTrail show correctly in dev and prod, and
+  that the management account has its own budget and anomaly alert
+  (`infra/README.md`, step 8).
 
 ## Goal and constraints
 
@@ -100,7 +127,7 @@ Store listing use them: `/`, `/privacy.html`, `/terms.html`,
 `infra/README.md`. Leave Pages enabled until 2026-12-24. Keep the repository
 public: the `prod` approval gate needs it on GitHub's free plan.
 
-### Backups
+### Backups (live 2026-12-10)
 
 Build and test in `dev` against the second Supabase project first.
 
@@ -119,16 +146,14 @@ Build and test in `dev` against the second Supabase project first.
    days the privacy policy promises.
 6. Alarm by email if no backup succeeds within 26 hours.
 
-**Done when:** a `prod` dump has been restored into a temporary Supabase
-project, row counts match, and that project has been deleted. Never restore
-production data into `dev`. An untested backup does not count.
-
 **Privacy:** the policy must disclose AWS and the 35-day window **before**
 backups are switched on.
 
-**Open:** restoring would bring back accounts deleted since the dump, and
-nothing records which those are. Decide how to handle that before relying on a
-restore.
+**Restore not tested.** Backups run in both environments, but none has been
+restored. Josh accepted that risk on 2026-12-10, given the size of the project.
+The untested steps, including what to do about accounts deleted since the
+backup, are in `infra/README.md`. Revisit before phase 4, whose cutover relies
+on a verified backup.
 
 ## Phase 2: AI generator on Bedrock
 
@@ -138,7 +163,8 @@ restore.
 3. The Lambda calls Supabase with the **caller's** token, so row-level security
    still applies. It keeps verifying the token with `auth.getUser()` until
    phase 4.
-4. Call Bedrock. Compare Nova Lite and Claude Haiku on 20 real prompts. Check
+4. Call Bedrock. Compare Nova Lite and Claude Haiku on 20 realistic test
+   prompts (users' prompts are not stored). Check
    where each model's inference runs from Sydney, because a cross-region
    profile may process data outside Australia. Organization policy does not
    stop this: it allows Bedrock model calls in any region.
