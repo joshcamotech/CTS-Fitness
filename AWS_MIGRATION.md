@@ -1,7 +1,7 @@
 # AWS migration plan (hybrid: AWS + Supabase database)
 
-**Status: phase 0 deployed on 2026-12-09. The phase 1 website went live on AWS
-on 2026-12-10. Phase 1 backups and phases 2–4 are not built.**
+**Status: phases 0 and 1 are complete (2026-12-10). Phases 2–4 are not
+built.**
 
 This repository is public. Never add account IDs, ARNs, secrets or user details
 to this file.
@@ -100,7 +100,7 @@ Store listing use them: `/`, `/privacy.html`, `/terms.html`,
 `infra/README.md`. Leave Pages enabled until 2026-12-24. Keep the repository
 public: the `prod` approval gate needs it on GitHub's free plan.
 
-### Backups
+### Backups (live 2026-12-10)
 
 Build and test in `dev` against the second Supabase project first.
 
@@ -119,16 +119,14 @@ Build and test in `dev` against the second Supabase project first.
    days the privacy policy promises.
 6. Alarm by email if no backup succeeds within 26 hours.
 
-**Done when:** a `prod` dump has been restored into a temporary Supabase
-project, row counts match, and that project has been deleted. Never restore
-production data into `dev`. An untested backup does not count.
-
 **Privacy:** the policy must disclose AWS and the 35-day window **before**
 backups are switched on.
 
-**Open:** restoring would bring back accounts deleted since the dump, and
-nothing records which those are. Decide how to handle that before relying on a
-restore.
+**Restore not tested.** Backups run in both environments, but none has been
+restored. Josh accepted that risk on 2026-12-10, given the size of the project.
+The untested steps, including what to do about accounts deleted since the
+backup, are in `infra/README.md`. Revisit before phase 4, whose cutover relies
+on a verified backup.
 
 ## Phase 2: AI generator on Bedrock
 

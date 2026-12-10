@@ -216,7 +216,8 @@ Every night at 3am Sydney time, `cts-backup-<stage>` runs `pg_dump` on the
 with its own KMS key. Files are deleted after 30 days. If no backup succeeds
 for 26 hours, you get an email.
 
-**A restore has not been tested yet. Until it has, do not count on these.**
+Backups have been running in dev and prod since 2026-12-10. **A restore has
+never been tested.** The steps are under [Restoring](#restoring).
 
 ### Switching them on
 
@@ -224,7 +225,7 @@ Do dev first, against a separate Supabase project that holds no real data. Then
 repeat for prod. Everything in AWS is in the Sydney region.
 
 1. **Dev only:** create a second Supabase project, for example
-   `cts-fitness-dev`, in the Sydney region.
+   `cts-fitness-dev`. Any region will do.
 2. **Confirm the alert email.** After the first deploy, AWS emails a
    subscription link to the `ALERT_EMAIL` address. Click it, or alarms go
    nowhere. An alarm email before step 6 is expected.
@@ -256,4 +257,77 @@ repeat for prod. Everything in AWS is in the Sydney region.
 7. **Check the file** is in the backup bucket under `database/`.
 
 The alarm clears itself within about an hour of a successful run.
+
+### Restoring
+
+**These steps have never been run.** Expect to fix something along the way. They
+rebuild the database in a **new** Supabase project, so the damaged one is left
+untouched. Never restore real data into dev.
+
+1. **Install the PostgreSQL 17 tools:**
+
+   ```powershell
+   winget install PostgreSQL.PostgreSQL.17
+   ```
+
+2. **Download the backup.** In the prod account, open S3 → the bucket with
+   `backups` in its name → `database/`, and pick the newest file from before the
+   problem. Files are only kept for 30 days. It holds emails and password
+   hashes: keep it off shared drives.
+3. **Create a new Supabase project.** On the free plan you may need to pause dev
+   first. Download its certificate (Database settings → SSL configuration) into
+   the same folder as the backup, named `ca.crt`.
+4. In the new project's SQL editor:
+
+   ```sql
+   create extension if not exists pg_trgm with schema extensions;
+   ```
+
+5. **Restore**, in PowerShell from that folder. Take the host and project ID
+   from the new project's **Session pooler** string. Each command asks for the
+   new database password. Users go first because everything else refers to them.
+
+   ```powershell
+   $restore = "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe"
+   $db = "host=POOLER_HOST port=5432 user=postgres.PROJECT_ID dbname=postgres sslmode=verify-full sslrootcert=ca.crt"
+   & $restore -d $db -W --no-owner --data-only --schema=auth --table=users BACKUP.dump
+   & $restore -d $db -W --no-owner --data-only --schema=auth --table=identities BACKUP.dump
+   & $restore -d $db -W --no-owner --schema=public BACKUP.dump
+   ```
+
+   The last command will probably report that schema `public` already exists,
+   or that it may not change default privileges. Those are harmless. Read any
+   other error.
+6. **Recreate the sign-up trigger**, which lives outside the restored schema:
+
+   ```sql
+   create trigger trg_create_profile
+   after insert on auth.users
+   for each row execute function public.handle_new_user();
+   ```
+
+7. **Check the data:**
+
+   ```sql
+   select
+     (select count(*) from auth.users) as users,
+     (select count(*) from public.profiles) as profiles,
+     (select count(*) from public.exercises) as exercises,
+     (select count(*) from public.exercise_sets) as sets;
+   ```
+
+   `users` and `profiles` should match, and none should be zero.
+8. **Remove deleted accounts.** Anyone who deleted their account after the
+   backup was made is back. Delete them again before reopening the app; the
+   privacy policy promises deletion.
+9. **Point the app at the new project:**
+   - Deploy the `generate-workout` function and set its `GEMINI_API_KEY` and
+     `GEMINI_MODEL` secrets.
+   - Copy the sign-in settings: email sender, email templates and redirect URLs.
+   - Update `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in
+     the GitHub variables and the EAS `production` environment, then publish an
+     update. Everyone has to sign in again, with the same password.
+10. **Resume backups:** repeat [Switching them on](#switching-them-on) from step
+    3 for the new project.
+11. **Delete the downloaded file.**
 
