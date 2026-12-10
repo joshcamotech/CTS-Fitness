@@ -1,0 +1,9 @@
+{
+  "name": "cts-fitness-backup",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1188.0",
+    "@aws-sdk/client-ssm": "^3.1188.0"
+  }
+}

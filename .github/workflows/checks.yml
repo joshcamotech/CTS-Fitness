@@ -75,3 +75,12 @@ jobs:
       # Needs no AWS credentials, so it is safe on pull requests from forks.
       - run: npm run synth
         working-directory: infra
+
+      # cdk synth does not build container images, so build the backup image
+      # here and check that what it needs is inside.
+      - name: Build and check the backup image
+        working-directory: infra
+        run: |
+          docker build --tag cts-backup backup
+          docker run --rm --entrypoint pg_dump cts-backup --version
+          docker run --rm --entrypoint node cts-backup -e "require('/var/task/index.js'); require('@aws-sdk/client-s3'); require('@aws-sdk/client-ssm')"

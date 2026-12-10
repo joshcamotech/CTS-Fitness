@@ -1,6 +1,7 @@
-import { Stack, StackProps, Tags } from 'aws-cdk-lib';
+import { CfnParameter, Stack, StackProps, Tags } from 'aws-cdk-lib';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import { Construct } from 'constructs';
+import { Backups } from './backups';
 import { Stage } from './stage';
 import { Website } from './website';
 
@@ -24,5 +25,13 @@ export class EnvironmentStack extends Stack {
     });
 
     new Website(this, 'Website', { certificateArn: props.websiteCertificateArn });
+
+    // A deploy parameter, so the address is never committed.
+    const alertEmail = new CfnParameter(this, 'AlertEmail', {
+      type: 'String',
+      noEcho: true,
+      description: 'Receives backup alarms',
+    });
+    new Backups(this, 'Backups', { stage: props.stage, alertEmail: alertEmail.valueAsString });
   }
 }

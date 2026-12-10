@@ -208,3 +208,52 @@ only. Leave GitHub Pages enabled until 2026-12-24.
   cannot read prod. Review the infrastructure diff in the pull request.
 - Required reviewers are not available on private repositories on GitHub's free
   plan. Keep the repository public, or replace the `prod` gate first.
+
+## Backups
+
+Every night at 3am Sydney time, `cts-backup-<stage>` runs `pg_dump` on the
+`public` and `auth` schemas and writes the file to a private bucket encrypted
+with its own KMS key. Files are deleted after 30 days. If no backup succeeds
+for 26 hours, you get an email.
+
+**A restore has not been tested yet. Until it has, do not count on these.**
+
+### Switching them on
+
+Do dev first, against a separate Supabase project that holds no real data. Then
+repeat for prod. Everything in AWS is in the Sydney region.
+
+1. **Dev only:** create a second Supabase project, for example
+   `cts-fitness-dev`, in the Sydney region.
+2. **Confirm the alert email.** After the first deploy, AWS emails a
+   subscription link to the `ALERT_EMAIL` address. Click it, or alarms go
+   nowhere. An alarm email before step 6 is expected.
+3. **Create a database user for backups.** In the Supabase SQL editor, with a
+   long password of letters and numbers only:
+
+   ```sql
+   create role cts_backup with login bypassrls password 'CHOOSE_A_PASSWORD';
+   grant pg_read_all_data to cts_backup;
+   ```
+
+   If Supabase refuses either line, use the `postgres` user and its password
+   instead. That user can change data, not only read it, so note which one you
+   used.
+4. **Get the connection string.** In Supabase, click **Connect** and copy the
+   **Session pooler** string. Replace the user's `postgres` prefix with
+   `cts_backup` (keep the `.projectref` after it) and fill in the password.
+5. **Store two values** in AWS Systems Manager → Parameter Store:
+
+   | Name | Type | Value |
+   |---|---|---|
+   | `/cts/<stage>/backup/database-url` | **SecureString** | The connection string |
+   | `/cts/<stage>/backup/ca-cert` | String | The whole certificate file from Supabase → Database settings → SSL configuration |
+
+   Never paste either into a file, a chat or GitHub.
+6. **Run it once.** In Lambda, open `cts-backup-<stage>` → **Test**, with the
+   event `{}`. A success returns the file's name and size. A failure shows the
+   reason there and in the function's logs.
+7. **Check the file** is in the backup bucket under `database/`.
+
+The alarm clears itself within about an hour of a successful run.
+
