@@ -2,9 +2,11 @@ import { Stack, StackProps, Tags } from 'aws-cdk-lib';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import { Construct } from 'constructs';
 import { Stage } from './stage';
+import { Website } from './website';
 
 export interface EnvironmentStackProps extends StackProps {
   stage: Stage;
+  websiteCertificateArn?: string;
 }
 
 /** Per-environment resources. Later phases add to this. */
@@ -20,5 +22,7 @@ export class EnvironmentStack extends Stack {
       parameterName: `/cts/${props.stage}/stage`,
       stringValue: props.stage,
     });
+
+    new Website(this, 'Website', { certificateArn: props.websiteCertificateArn });
   }
 }

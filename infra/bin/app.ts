@@ -18,4 +18,12 @@ const env = { account: process.env.CDK_DEFAULT_ACCOUNT, region: 'ap-southeast-2'
 new GithubOidcStack(app, 'CtsGithubOidc', { env, stage, terminationProtection: true });
 
 new AccountStack(app, 'CtsAccount', { env, terminationProtection: true });
-new EnvironmentStack(app, stage === 'dev' ? 'CtsDev' : 'CtsProd', { env, stage });
+// Only prod gets the real domain. An empty value means no certificate yet.
+const websiteCertificateArn =
+  stage === 'prod' ? app.node.tryGetContext('websiteCertificateArn') || undefined : undefined;
+
+new EnvironmentStack(app, stage === 'dev' ? 'CtsDev' : 'CtsProd', {
+  env,
+  stage,
+  websiteCertificateArn,
+});
