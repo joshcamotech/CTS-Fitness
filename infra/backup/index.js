@@ -1,5 +1,5 @@
 // Nightly database backup: pg_dump to a file, then upload it to S3.
-// Plain CommonJS so it can use the AWS SDK that ships in the Lambda image.
+// Plain CommonJS, so it needs no build step.
 'use strict';
 
 const { execFile } = require('node:child_process');
