@@ -64,6 +64,7 @@ jobs:
         run: >
           npx cdk deploy CtsAccount CtsDev -c stage=dev --require-approval never
           --parameters "CtsAccount:AlertEmail=$ALERT_EMAIL"
+          --parameters "CtsDev:AlertEmail=$ALERT_EMAIL"
 
   prod:
     needs: dev
@@ -102,3 +103,4 @@ jobs:
           npx cdk deploy CtsAccount CtsProd -c stage=prod --require-approval never
           -c "websiteCertificateArn=$WEBSITE_CERT_ARN"
           --parameters "CtsAccount:AlertEmail=$ALERT_EMAIL"
+          --parameters "CtsProd:AlertEmail=$ALERT_EMAIL"
