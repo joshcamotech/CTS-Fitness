@@ -6,6 +6,33 @@ built.**
 This repository is public. Never add account IDs, ARNs, secrets or user details
 to this file.
 
+## Start here (next: phase 2)
+
+**Running on AWS now,** in separate dev and prod accounts, deployed by merging
+to `main`:
+
+- The website, on S3 and CloudFront, at the real domain.
+- Nightly database backups, with an email alarm. Restore is untested.
+
+Setup, operation and restore steps are in `infra/README.md`.
+
+**Before building phase 2:**
+
+1. The dev Supabase project has no app tables; it was created to test backups.
+   Run `supabase/schema.sql`, then `supabase/migrations/` in order, in its SQL
+   editor. This has not been tried on this project.
+2. In each AWS account, check which Bedrock models can be invoked from Sydney.
+3. Read the phase 2 section below, and agree a plan before writing code.
+
+Remember that any merge touching `mobile/` publishes an OTA update to users.
+
+**Loose ends from phase 1:**
+
+- After 2026-12-24, GitHub Pages can be turned off. Keep the repository public.
+- Not confirmed: that budgets and CloudTrail show correctly in dev and prod, and
+  that the management account has its own budget and anomaly alert
+  (`infra/README.md`, step 8).
+
 ## Goal and constraints
 
 - Move as much as sensible to AWS, for hands-on experience that can be shown.
@@ -136,7 +163,8 @@ on a verified backup.
 3. The Lambda calls Supabase with the **caller's** token, so row-level security
    still applies. It keeps verifying the token with `auth.getUser()` until
    phase 4.
-4. Call Bedrock. Compare Nova Lite and Claude Haiku on 20 real prompts. Check
+4. Call Bedrock. Compare Nova Lite and Claude Haiku on 20 realistic test
+   prompts (users' prompts are not stored). Check
    where each model's inference runs from Sydney, because a cross-region
    profile may process data outside Australia. Organization policy does not
    stop this: it allows Bedrock model calls in any region.

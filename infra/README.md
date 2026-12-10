@@ -1,6 +1,7 @@
 # Infrastructure (AWS CDK)
 
-Phase 0 of [AWS_MIGRATION.md](../AWS_MIGRATION.md). Region: `ap-southeast-2`.
+Phases 0 and 1 of [AWS_MIGRATION.md](../AWS_MIGRATION.md): foundations, the
+website and database backups. Region: `ap-southeast-2`.
 This repository is public: never commit account IDs, ARNs, emails or keys.
 
 ## Accounts
@@ -8,8 +9,8 @@ This repository is public: never commit account IDs, ARNs, emails or keys.
 | AWS account | Holds | Who deploys |
 |---|---|---|
 | Management | Organization, billing, sign-in. No app resources | You, by hand |
-| `cts-dev` | Dev stacks | Pipeline, on merge |
-| `cts-prod` | Prod stacks | Pipeline, after approval |
+| Dev (CLI profile `cts-dev`) | Dev stacks | Pipeline, on merge |
+| Prod (CLI profile `cts-prod`) | Prod stacks | Pipeline, after approval |
 
 Each of dev and prod gets these stacks. Every command needs `-c stage=dev` or
 `-c stage=prod` with credentials for that account.
@@ -18,7 +19,7 @@ Each of dev and prod gets these stacks. Every command needs `-c stage=dev` or
 |---|---|
 | `CtsGithubOidc` | GitHub OIDC provider and one deploy role (you, once) |
 | `CtsAccount` | US$5 and US$20 budget alerts, CloudTrail |
-| `CtsDev` / `CtsProd` | App resources, including the website |
+| `CtsDev` / `CtsProd` | The website and database backups |
 
 ## Check locally (no AWS account needed)
 
@@ -135,9 +136,10 @@ any branch could take the AWS role. For `prod`, also add yourself as a
 | Where | Name | Value |
 |---|---|---|
 | `dev` secret | `AWS_DEPLOY_ROLE_ARN` | the dev role ARN |
-| `dev` secret | `ALERT_EMAIL` | where budget alerts go |
+| `dev` secret | `ALERT_EMAIL` | where budget and backup alerts go |
 | `prod` secret | `AWS_DEPLOY_ROLE_ARN` | the prod role ARN |
-| `prod` secret | `ALERT_EMAIL` | where budget alerts go |
+| `prod` secret | `ALERT_EMAIL` | where budget and backup alerts go |
+| `prod` secret | `WEBSITE_CERT_ARN` | the website certificate; see [Website](#website) |
 | Repository variable | `AWS_DEPLOY_ENABLED` | `true` (set this last) |
 
 ### 7. First deploy
@@ -146,7 +148,7 @@ any branch could take the AWS role. For `prod`, also add yourself as a
 
 ### 8. Verify
 
-- In `cts-dev` and `cts-prod`: Budgets shows both budgets, and CloudTrail shows
+- In dev and prod: Budgets shows both budgets, and CloudTrail shows
   the trail as logging.
 - In the management account, by hand: add a US$20 monthly budget and check Cost
   Anomaly Detection has a monitor with your email subscribed. These cover all
