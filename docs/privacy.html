@@ -21,7 +21,7 @@
 <main>
 
 <h1>Privacy Policy</h1>
-<p class="updated">Last updated 10 November 2026</p>
+<p class="updated">Last updated 10 December 2026</p>
 
 <p>This policy explains what CTS Fitness collects, why, who else sees it, how
 long it is kept, and how to get rid of it. It covers the CTS Fitness mobile app
@@ -118,6 +118,11 @@ own purposes.</p>
     <td>Database hosting, authentication, and the server-side functions the app runs on</td>
   </tr>
   <tr>
+    <td>Amazon Web Services</td>
+    <td>Encrypted backup copies of the database, including all account, training and social data, email and password hash. If you visit this website, your IP address.</td>
+    <td>Storing backups and hosting this website</td>
+  </tr>
+  <tr>
     <td>Resend</td>
     <td>Your email address and the content of the account emails we send you (such as the email-confirmation message and password-reset codes)</td>
     <td>Delivering those account emails</td>
@@ -168,7 +173,8 @@ until you are told otherwise.</p>
 </ul>
 
 <h2>6. Storage, security and location</h2>
-<p>Data is stored in Supabase's managed Postgres infrastructure. Traffic between
+<p>Data is stored in Supabase's managed Postgres infrastructure, with encrypted
+backups held by Amazon Web Services in Sydney, Australia. Traffic between
 the app and our backend is encrypted in transit with TLS. Passwords are stored
 only as salted hashes. Access between users is restricted by row-level security
 policies enforced by the database. Our servers may be located outside Australia,
@@ -183,10 +189,12 @@ inside the app: Settings → Delete Account.</strong> Deletion is immediate and
 permanent. Your account, training log, presets, profile, posts,
 comments, likes and friendships are erased and cannot be recovered. You do not
 need to ask us, and there is no waiting period.</p>
-<p>Two things survive deletion, and only these: content reports you submitted
+<p>Three things survive deletion, and only these: content reports you submitted
 about other people, retained in a form that no longer identifies you so that
-safety decisions remain reviewable; and ordinary server logs held briefly by our
-providers before rotating out. Backups are purged on our providers' normal
+safety decisions remain reviewable; ordinary server logs held briefly by our
+providers before rotating out; and copies in backups. Our own encrypted backups
+are deleted automatically within 35 days, and we use them only to recover from
+data loss or a fault. Our providers' backups are purged on their normal
 rotation.</p>
 <p>If you cannot sign in, email us from the address on the account and we will
 delete it for you.</p>
