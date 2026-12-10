@@ -18,7 +18,7 @@ Each of dev and prod gets these stacks. Every command needs `-c stage=dev` or
 |---|---|
 | `CtsGithubOidc` | GitHub OIDC provider and one deploy role (you, once) |
 | `CtsAccount` | US$5 and US$20 budget alerts, CloudTrail |
-| `CtsDev` / `CtsProd` | App resources |
+| `CtsDev` / `CtsProd` | App resources, including the website |
 
 ## Check locally (no AWS account needed)
 
@@ -152,6 +152,41 @@ any branch could take the AWS role. For `prod`, also add yourself as a
   Anomaly Detection has a monitor with your email subscribed. These cover all
   three accounts.
 - No account has IAM users or access keys.
+
+## Website
+
+The pages in `docs/` are served from a private S3 bucket through CloudFront.
+Merging a change to `docs/` deploys it to dev, then to prod after approval.
+GitHub Pages keeps serving the real domain until the DNS record is moved.
+
+### Moving the domain to AWS
+
+Do these in order. Nothing visible changes until step 5.
+
+1. **Check dev.** The deploy log prints a `CloudFrontDomain` ending in
+   `cloudfront.net`. Open `/`, `/privacy.html`, `/terms.html` and
+   `/confirmed.html` there.
+2. **Certificate.** In the prod account's console, switch the region to
+   **US East (N. Virginia)**. In Certificate Manager, request a public
+   certificate for `ctsfitness.camotechsolutions.com.au` with DNS validation.
+   Add the CNAME record it shows to Cloudflare as **DNS only**. Wait for
+   *Issued*, and leave that record in place so renewal keeps working.
+3. **Secret.** Add the certificate ARN as `WEBSITE_CERT_ARN` in the GitHub
+   `prod` environment.
+4. **Deploy prod** (Actions → Infrastructure deploy), then test the domain
+   against CloudFront before touching DNS, using the prod `CloudFrontDomain`:
+
+   ```powershell
+   curl.exe -I --connect-to "ctsfitness.camotechsolutions.com.au:443:YOUR_ID.cloudfront.net:443" https://ctsfitness.camotechsolutions.com.au/privacy.html
+   ```
+
+   Expect `200` and a `strict-transport-security` header.
+5. **Switch DNS.** In Cloudflare, change the `ctsfitness` CNAME target to the
+   prod `cloudfront.net` name. Keep it **DNS only**.
+6. **Verify** all four pages on the real domain.
+
+**Rollback:** point the CNAME back to `joshcamotech.github.io`, DNS only. Leave
+GitHub Pages enabled for two weeks.
 
 ## Known limits
 
